@@ -66,12 +66,12 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
   return decodeSessionCookie(store.get(SESSION_COOKIE_NAME)?.value);
 }
 
-export function buildSessionCookieOptions() {
+export function buildSessionCookieOptions(isHttps: boolean) {
   return {
     name: SESSION_COOKIE_NAME,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: SESSION_MAX_AGE_SEC,
   };

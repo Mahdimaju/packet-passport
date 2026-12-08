@@ -75,7 +75,7 @@ export default async function OpenGraphImage({
                 PACKET PASSPORT
               </span>
               <span style={{ color: "#F6F1E7", fontSize: "20px" }}>
-                #{publicId.toUpperCase()}
+                {`#${publicId.toUpperCase()}`}
               </span>
             </div>
             <span style={{ color: "#22D3EE", fontSize: "18px", fontWeight: 700 }}>
@@ -95,21 +95,22 @@ export default async function OpenGraphImage({
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ fontSize: "22px", color: "#0F2942", fontWeight: 700 }}>
-                RUTE: {routeStr}
+              <div style={{ display: "flex", fontSize: "22px", color: "#0F2942", fontWeight: 700 }}>
+                {`RUTE: ${routeStr}`}
               </div>
               <div
                 style={{
+                  display: "flex",
                   fontSize: "34px",
                   fontWeight: 700,
                   color: "#0F2942",
                   lineHeight: 1.3,
                 }}
               >
-                &ldquo;{messagePreview}&rdquo;
+                {`"${messagePreview}"`}
               </div>
-              <div style={{ fontSize: "20px", color: "#334155" }}>
-                Pengirim: {senderStr}
+              <div style={{ display: "flex", fontSize: "20px", color: "#334155" }}>
+                {`Pengirim: ${senderStr}`}
               </div>
             </div>
 
@@ -123,12 +124,13 @@ export default async function OpenGraphImage({
               }}
             >
               <div style={{ display: "flex", gap: "36px", fontSize: "22px", fontWeight: 700, color: "#0F2942" }}>
-                <span>Jarak: {distanceStr}</span>
-                <span>Waktu: {latencyStr}</span>
-                <span>Stempel: {stamps.length}</span>
+                <span>{`Jarak: ${distanceStr}`}</span>
+                <span>{`Waktu: ${latencyStr}`}</span>
+                <span>{`Stempel: ${stamps.length}`}</span>
               </div>
               <div
                 style={{
+                  display: "flex",
                   padding: "8px 18px",
                   borderRadius: "8px",
                   border: "2px solid #0F766E",

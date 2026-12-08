@@ -17,6 +17,18 @@ interface CableMapProps {
   onToggleCustomNode: (code: NodeCode) => void;
 }
 
+interface GeoJsonCollection {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    properties?: Record<string, unknown>;
+    geometry: {
+      type: string;
+      coordinates: unknown;
+    };
+  }>;
+}
+
 function buildGraticuleGeoJson() {
   const features: Array<{
     type: "Feature";
@@ -82,8 +94,20 @@ function buildRouteGeoJson(codes: NodeCode[]) {
 
 function projectSvg([lon, lat]: [number, number]): [number, number] {
   const x = ((lon + 180) / 360) * 1000;
-  const y = ((82 - lat) / 145) * 500;
-  return [x, Math.max(12, Math.min(488, y))];
+  const y = ((84 - lat) / 148) * 500;
+  return [x, Math.max(8, Math.min(492, y))];
+}
+
+function geoRingToSvgPath(ring: [number, number][]): string {
+  if (!ring.length) return "";
+  return (
+    ring
+      .map((pt, i) => {
+        const [x, y] = projectSvg(pt);
+        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ") + " Z"
+  );
 }
 
 export function CableMap({
@@ -103,6 +127,10 @@ export function CableMap({
   const [webglFailed, setWebglFailed] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [geoData, setGeoData] = useState<{
+    land: GeoJsonCollection | null;
+    cables: GeoJsonCollection | null;
+  }>({ land: null, cables: null });
 
   useEffect(() => {
     onToggleRef.current = onToggleCustomNode;
@@ -127,23 +155,51 @@ export function CableMap({
     return plannedRoute[stamps.length] ?? null;
   }, [plannedRoute, stamps.length, tripStatus]);
 
-  // Initialize MapLibre GL JS once with self-contained dark maritime style
+  // Fetch GeoJSON directly on main thread so MapLibre Blob Workers never hit relative URL errors
   useEffect(() => {
     let cancelled = false;
     let mapInstance: maplibregl.Map | null = null;
+    let loadTimer: ReturnType<typeof setTimeout> | null = null;
     const createdMarkers: maplibregl.Marker[] = [];
     const markerMap = markersRef.current;
 
     async function initMap() {
       if (!containerRef.current) return;
+
+      const [landRes, cablesRes] = await Promise.all([
+        fetch("/data/world-land.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("/data/submarine-cables.geojson").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+
+      if (cancelled || !containerRef.current) return;
+
+      const landJson: GeoJsonCollection = landRes ?? {
+        type: "FeatureCollection",
+        features: [],
+      };
+      const cablesJson: GeoJsonCollection = cablesRes ?? {
+        type: "FeatureCollection",
+        features: [],
+      };
+      setGeoData({ land: landJson, cables: cablesJson });
+
       try {
         const ml = await import("maplibre-gl");
         if (cancelled || !containerRef.current) return;
 
+        ml.setWorkerUrl("/maplibre-gl-worker.js");
+
+        // Guard against stalled WebGL initialization in software-only environments
+        loadTimer = setTimeout(() => {
+          if (!cancelled && !mapRef.current) {
+            setWebglFailed(true);
+          }
+        }, 4500);
+
         mapInstance = new ml.Map({
           container: containerRef.current,
-          center: [35, 14],
-          zoom: 1.45,
+          center: [42, 12],
+          zoom: 1.5,
           minZoom: 1,
           maxZoom: 6.5,
           attributionControl: false,
@@ -157,11 +213,11 @@ export function CableMap({
               },
               land: {
                 type: "geojson",
-                data: "/data/world-land.geojson",
+                data: landJson as unknown as GeoJSON.GeoJSON,
               },
               cables: {
                 type: "geojson",
-                data: "/data/submarine-cables.geojson",
+                data: cablesJson as unknown as GeoJSON.GeoJSON,
               },
               "planned-route": {
                 type: "geojson",
@@ -214,7 +270,7 @@ export function CableMap({
                 paint: {
                   "line-color": "#38BDF8",
                   "line-width": 1,
-                  "line-opacity": 0.16,
+                  "line-opacity": 0.17,
                 },
               },
               {
@@ -224,7 +280,7 @@ export function CableMap({
                 paint: {
                   "line-color": "#22D3EE",
                   "line-width": 1.75,
-                  "line-opacity": 0.4,
+                  "line-opacity": 0.42,
                   "line-dasharray": [3, 3],
                 },
               },
@@ -235,7 +291,7 @@ export function CableMap({
                 paint: {
                   "line-color": "#22D3EE",
                   "line-width": 7,
-                  "line-opacity": 0.22,
+                  "line-opacity": 0.24,
                   "line-blur": 4,
                 },
               },
@@ -256,7 +312,7 @@ export function CableMap({
                 paint: {
                   "circle-radius": 10,
                   "circle-color": "#22D3EE",
-                  "circle-opacity": 0.3,
+                  "circle-opacity": 0.32,
                   "circle-blur": 0.6,
                 },
               },
@@ -282,13 +338,13 @@ export function CableMap({
         mapInstance.addControl(
           new ml.AttributionControl({
             compact: true,
-            customAttribution: "TeleGeography Submarine Cable Map & Natural Earth",
+            customAttribution:
+              "TeleGeography Submarine Cable Map & Natural Earth",
           }),
           "bottom-right"
         );
 
         mapInstance.on("error", (err: { error?: { message?: string } }) => {
-          // Only fall back if WebGL context itself fails
           if (err?.error?.message?.toLowerCase().includes("webgl")) {
             setWebglFailed(true);
           }
@@ -296,6 +352,7 @@ export function CableMap({
 
         mapInstance.on("load", () => {
           if (cancelled || !mapInstance) return;
+          if (loadTimer) clearTimeout(loadTimer);
           mapRef.current = mapInstance;
 
           for (const node of SEED_RELAY_NODES) {
@@ -334,6 +391,7 @@ export function CableMap({
 
     return () => {
       cancelled = true;
+      if (loadTimer) clearTimeout(loadTimer);
       for (const m of createdMarkers) m.remove();
       markerMap.clear();
       mapRef.current = null;
@@ -366,7 +424,6 @@ export function CableMap({
       activeSrc.setData(buildRouteGeoJson(activeCodes));
     }
 
-    // Update marker badges and accessible labels
     for (const node of SEED_RELAY_NODES) {
       const btn = markersRef.current.get(node.code);
       if (!btn) continue;
@@ -426,14 +483,18 @@ export function CableMap({
     }
 
     if (maxLng - minLng > 200) {
-      map.easeTo({ center: [25, 12], zoom: 1.35, duration: 500 });
+      map.easeTo({ center: [35, 12], zoom: 1.4, duration: 500 });
     } else {
       map.fitBounds(
         [
           [minLng, minLat],
           [maxLng, maxLat],
         ],
-        { padding: { top: 80, right: 60, bottom: 90, left: 60 }, duration: 500, maxZoom: 3.5 }
+        {
+          padding: { top: 80, right: 60, bottom: 90, left: 60 },
+          duration: 500,
+          maxZoom: 3.5,
+        }
       );
     }
   }, [tripStatus, plannedRoute, mapReady, reducedMotion]);
@@ -500,7 +561,42 @@ export function CableMap({
     };
   }, [tripStatus, stamps.length, plannedRoute, motionPaused, reducedMotion, mapReady]);
 
-  // Accessible SVG fallback when WebGL is unavailable
+  // Precompute SVG land paths only if WebGL fallback is active
+  const fallbackLandPaths = useMemo(() => {
+    if (!webglFailed || !geoData.land) return [];
+    const paths: string[] = [];
+    for (const feat of geoData.land.features) {
+      if (feat.geometry.type === "Polygon") {
+        const rings = feat.geometry.coordinates as [number, number][][];
+        if (rings[0]) paths.push(geoRingToSvgPath(rings[0]));
+      } else if (feat.geometry.type === "MultiPolygon") {
+        const polys = feat.geometry.coordinates as [number, number][][][];
+        for (const poly of polys) {
+          if (poly[0]) paths.push(geoRingToSvgPath(poly[0]));
+        }
+      }
+    }
+    return paths;
+  }, [webglFailed, geoData.land]);
+
+  const fallbackCableLines = useMemo(() => {
+    if (!webglFailed || !geoData.cables) return [];
+    const lines: string[] = [];
+    for (const feat of geoData.cables.features.slice(0, 260)) {
+      if (feat.geometry.type === "LineString") {
+        const pts = feat.geometry.coordinates as [number, number][];
+        lines.push(pts.map((pt) => projectSvg(pt).join(",")).join(" "));
+      } else if (feat.geometry.type === "MultiLineString") {
+        const segs = feat.geometry.coordinates as [number, number][][];
+        for (const pts of segs) {
+          lines.push(pts.map((pt) => projectSvg(pt).join(",")).join(" "));
+        }
+      }
+    }
+    return lines;
+  }, [webglFailed, geoData.cables]);
+
+  // High-fidelity SVG fallback with real GeoJSON land & cables when WebGL is unavailable
   if (webglFailed) {
     const fallbackRouteLines = buildRouteGeoJson(
       reachedCodes.length >= 2 ? reachedCodes : plannedRoute
@@ -544,47 +640,73 @@ export function CableMap({
               strokeWidth="1"
             />
           ))}
+          {fallbackLandPaths.map((d, i) => (
+            <path
+              key={`land-${i}`}
+              d={d}
+              fill="#0B1221"
+              stroke="#1E293B"
+              strokeWidth="0.9"
+            />
+          ))}
+          {fallbackCableLines.map((pts, i) => (
+            <polyline
+              key={`cable-${i}`}
+              points={pts}
+              fill="none"
+              stroke="#38BDF8"
+              strokeOpacity="0.16"
+              strokeWidth="0.8"
+            />
+          ))}
           {fallbackRouteLines.map((feat, idx) => {
             const pts = feat.geometry.coordinates
               .map((c) => projectSvg(c).join(","))
               .join(" ");
             return (
-              <polyline
-                key={`seg-${idx}`}
-                points={pts}
-                fill="none"
-                stroke="#22D3EE"
-                strokeWidth="2.5"
-              />
+              <g key={`seg-${idx}`}>
+                <polyline
+                  points={pts}
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeOpacity="0.25"
+                  strokeWidth="6"
+                />
+                <polyline
+                  points={pts}
+                  fill="none"
+                  stroke="#22D3EE"
+                  strokeWidth="2.2"
+                />
+              </g>
             );
           })}
           {SEED_RELAY_NODES.map((node) => {
             const [cx, cy] = projectSvg([node.longitude, node.latitude]);
             const idx = plannedRoute.indexOf(node.code);
+            const reached = reachedCodes.includes(node.code);
+            const color = reached
+              ? "#10B981"
+              : idx >= 0
+                ? "#22D3EE"
+                : "#64748B";
             return (
               <g key={node.code}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={idx >= 0 ? 7 : 5}
-                  fill={idx >= 0 ? "#22D3EE" : "#64748B"}
-                />
+                <circle cx={cx} cy={cy} r={idx >= 0 ? 7 : 5} fill={color} />
                 <text
                   x={cx + 10}
                   y={cy + 4}
                   fill="#F8FAFC"
                   fontSize="12"
+                  fontWeight="700"
                   fontFamily="monospace"
                 >
-                  {node.code}
+                  {idx >= 0 ? `${idx + 1}. ${node.code}` : node.code}
                 </text>
               </g>
             );
           })}
         </svg>
-        <p className="absolute bottom-3 left-3 text-xs font-mono text-[var(--text-secondary)] bg-[var(--bg-trench)]/90 px-2.5 py-1 rounded border border-[var(--border-subtle)]">
-          Mode peta vektor SVG (WebGL tidak aktif di peramban ini)
-        </p>
       </div>
     );
   }
@@ -600,7 +722,7 @@ export function CableMap({
       {!mapReady && (
         <div
           aria-live="polite"
-          className="absolute inset-0 flex items-center justify-center bg-[var(--bg-abyss)] text-[var(--text-secondary)] font-mono text-xs"
+          className="absolute inset-0 flex items-center justify-center bg-[var(--bg-abyss)] text-[var(--text-secondary)] font-mono text-xs px-4 text-center"
         >
           Memuat layer 734 kabel bawah laut dunia...
         </div>

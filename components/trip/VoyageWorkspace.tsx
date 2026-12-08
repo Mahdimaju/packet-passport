@@ -267,10 +267,10 @@ export function VoyageWorkspace({ initialPresets }: VoyageWorkspaceProps) {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative flex-1 flex flex-col md:block md:h-[calc(100dvh-3.5rem)] md:min-h-[600px] bg-[var(--bg-abyss)]"
+      className="relative flex flex-col md:block md:h-[calc(100dvh-3.5rem)] md:min-h-[640px] bg-[var(--bg-abyss)] md:overflow-hidden"
     >
-      {/* Full-bleed submarine cable map: 55dvh on mobile, full canvas on md+ */}
-      <div className="relative w-full h-[52dvh] min-h-[280px] md:h-full">
+      {/* Full-bleed submarine cable map: 52dvh on mobile, absolute inset-0 full canvas on md+ */}
+      <div className="relative w-full h-[52dvh] min-h-[300px] md:absolute md:inset-0 md:h-auto">
         <CableMap
           plannedRoute={activeRoute}
           stamps={voyage?.stamps ?? []}

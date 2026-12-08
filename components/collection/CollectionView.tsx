@@ -53,8 +53,18 @@ export function CollectionView() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/me/trips?limit=30&offset=0", { cache: "no-store" })
-      .then(async (res) => {
+    fetch("/api/auth", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<{ user?: { id: string } | null }>) : null))
+      .then(async (auth) => {
+        if (!active) return;
+        if (!auth?.user) {
+          setUnauthorized(true);
+          setData(null);
+          return;
+        }
+        const res = await fetch("/api/me/trips?limit=30&offset=0", {
+          cache: "no-store",
+        });
         if (!active) return;
         if (res.status === 401) {
           setUnauthorized(true);
@@ -63,7 +73,11 @@ export function CollectionView() {
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as CollectionPayload;
-        if (active) setData(json);
+        if (active) {
+          setUnauthorized(false);
+          setError(null);
+          setData(json);
+        }
       })
       .catch(() => {
         if (active) {

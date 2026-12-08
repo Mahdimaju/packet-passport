@@ -71,15 +71,15 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
             <circle
               cx="105"
               cy="77"
-              r="70"
-              strokeWidth="2.5"
+              r="74"
+              strokeWidth="2.4"
               strokeDasharray="4 2.5"
             />
-            <circle cx="105" cy="77" r="63" strokeWidth="1.5" />
+            <circle cx="105" cy="77" r="68" strokeWidth="1.5" />
             <circle
               cx="105"
               cy="77"
-              r="58"
+              r="63"
               strokeWidth="0.8"
               strokeOpacity="0.6"
             />
@@ -90,17 +90,17 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
           <g fill="none" stroke={style.inkHex}>
             <rect
               x="8"
-              y="14"
+              y="10"
               width="194"
-              height="126"
+              height="134"
               rx="14"
               strokeWidth="2.6"
             />
             <rect
               x="14"
-              y="20"
+              y="16"
               width="182"
-              height="114"
+              height="122"
               rx="10"
               strokeWidth="1.2"
               strokeDasharray="6 2"
@@ -111,11 +111,11 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
         {style.shape === "octagon" && (
           <g fill="none" stroke={style.inkHex}>
             <polygon
-              points="34,14 176,14 202,40 202,114 176,140 34,140 8,114 8,40"
+              points="34,10 176,10 202,36 202,118 176,144 34,144 8,118 8,36"
               strokeWidth="2.5"
             />
             <polygon
-              points="38,20 172,20 195,43 195,111 172,134 38,134 15,111 15,43"
+              points="38,16 172,16 195,39 195,115 172,138 38,138 15,115 15,39"
               strokeWidth="1.1"
             />
           </g>
@@ -123,18 +123,18 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
 
         {style.shape === "oval" && (
           <g fill="none" stroke={style.inkHex}>
-            <ellipse cx="105" cy="77" rx="96" ry="64" strokeWidth="2.5" />
+            <ellipse cx="105" cy="77" rx="97" ry="68" strokeWidth="2.5" />
             <ellipse
               cx="105"
               cy="77"
-              rx="89"
-              ry="57"
+              rx="90"
+              ry="61"
               strokeWidth="1.1"
               strokeDasharray="5 2.5"
             />
             <path
-              d="M55 120 Q67 113 79 120 T103 120 T127 120 T155 120"
-              strokeWidth="1.4"
+              d="M64 127 Q74 122 84 127 T104 127 T124 127 T146 127"
+              strokeWidth="1.3"
               strokeLinecap="round"
             />
           </g>
@@ -143,13 +143,13 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
         {/* Top hop & region micro-label */}
         <text
           x="105"
-          y="40"
+          y={style.shape === "seal" ? "47" : "36"}
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-mono), monospace"
-          fontSize="9"
+          fontSize={style.shape === "seal" ? "6.6" : "8.5"}
           fontWeight="700"
-          letterSpacing="1.2"
+          letterSpacing={style.shape === "seal" ? "0.4" : "0.8"}
         >
           HOP #{stamp.hopIndex} · {style.regionLabel}
         </text>
@@ -157,11 +157,11 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
         {/* Primary IATA code + country */}
         <text
           x="105"
-          y="74"
+          y="73"
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-display), sans-serif"
-          fontSize="30"
+          fontSize="28"
           fontWeight="700"
           letterSpacing="2"
         >
@@ -170,11 +170,11 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
 
         <text
           x="105"
-          y="91"
+          y="88"
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-mono), monospace"
-          fontSize="9.5"
+          fontSize="9"
           fontWeight="600"
         >
           {node.city.toUpperCase()} ({node.countryCode})
@@ -183,22 +183,22 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
         {/* Date, local time, weather & latency */}
         <text
           x="105"
-          y="107"
+          y="102"
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-mono), monospace"
-          fontSize="9"
+          fontSize="8.5"
         >
           {dateStr} · {timeStr}
         </text>
 
         <text
           x="105"
-          y="121"
+          y="115"
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-mono), monospace"
-          fontSize="9.5"
+          fontSize="9"
           fontWeight="700"
         >
           {tempLabel} · {stamp.hopLatencyMs} ms
@@ -207,12 +207,12 @@ export function PassportStamp({ stamp, publicId }: PassportStampProps) {
         {/* HMAC-SHA256 verification digest */}
         <text
           x="105"
-          y="134"
+          y={style.shape === "oval" ? "124" : "127"}
           textAnchor="middle"
           fill={style.inkHex}
           fontFamily="var(--font-mono), monospace"
-          fontSize="8"
-          letterSpacing="0.8"
+          fontSize="7.5"
+          letterSpacing="0.6"
         >
           HMAC {shortHmac}
         </text>
