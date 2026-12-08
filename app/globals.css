@@ -1,26 +1,229 @@
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Abyssal Dark (UI Utama & Peta) */
+  --bg-abyss: #050914;
+  --bg-trench: #0b1221;
+  --bg-glass: rgba(11, 18, 33, 0.82);
+  --border-subtle: rgba(148, 163, 184, 0.22);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --signal-cyan: #22d3ee;
+  --signal-amber: #f59e0b;
+  --signal-emerald: #10b981;
+  --signal-coral: #f43f5e;
+
+  /* Passport Paper (Komponen Buku Paspor) */
+  --paper-cream: #f6f1e7;
+  --paper-cover: #0f2942;
+  --paper-gold: #d4af37;
+  --ink-navy: #1e293b;
+  --stamp-crimson: #b91c1c;
+  --stamp-indigo: #3730a3;
+  --stamp-teal: #0f766e;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-abyss: var(--bg-abyss);
+  --color-trench: var(--bg-trench);
+  --color-signal-cyan: var(--signal-cyan);
+  --color-signal-amber: var(--signal-amber);
+  --color-signal-emerald: var(--signal-emerald);
+  --color-signal-coral: var(--signal-coral);
+  --color-paper-cream: var(--paper-cream);
+  --color-paper-cover: var(--paper-cover);
+  --color-paper-gold: var(--paper-gold);
+  --color-ink-navy: var(--ink-navy);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--bg-abyss);
+    color: var(--text-primary);
+    color-scheme: dark;
+  }
+
+  body {
+    overflow-x: clip;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  /* Pointer cursor base layer for every enabled interactive control (R-39) */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* High-contrast visible focus indicator across dark and paper surfaces (R-32) */
+  :focus-visible {
+    outline: 2px solid var(--signal-cyan);
+    outline-offset: 2px;
+  }
+
+  .passport-paper :focus-visible {
+    outline-color: var(--paper-cover);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  background: var(--signal-cyan);
+  color: var(--bg-abyss);
+  font-weight: 600;
+  border-radius: 0.375rem;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Telemetry Micro-Label per design.md */
+.telemetry-label {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Floating glass surface (strictly capped to Loket & Live Telemetry panels) */
+.abyss-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Passport Cream Paper with subtle maritime guilloche weave */
+.passport-paper {
+  background-color: var(--paper-cream);
+  color: var(--ink-navy);
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(15, 41, 66, 0.045) 0%,
+      transparent 65%
+    ),
+    repeating-linear-gradient(
+      30deg,
+      rgba(15, 41, 66, 0.028) 0px,
+      rgba(15, 41, 66, 0.028) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    repeating-linear-gradient(
+      -30deg,
+      rgba(15, 41, 66, 0.028) 0px,
+      rgba(15, 41, 66, 0.028) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+}
+
+/* Passport Cover texture */
+.passport-cover-surface {
+  background-color: var(--paper-cover);
+  color: var(--paper-cream);
+  background-image: radial-gradient(
+    ellipse at top,
+    rgba(212, 175, 55, 0.08) 0%,
+    transparent 60%
+  );
+}
+
+/* Stamp Impact Animation (180ms spring easing per design.md §6) */
+@keyframes stampImpact {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(var(--stamp-rot, 0deg));
+  }
+  70% {
+    opacity: 0.96;
+    transform: scale(0.97) rotate(var(--stamp-rot, 0deg));
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1) rotate(var(--stamp-rot, 0deg));
+  }
+}
+
+@keyframes passportReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-stamp-impact {
+    animation: stampImpact 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-passport-reveal {
+    animation: passportReveal 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Clean dark MapLibre controls styling */
+.maplibregl-ctrl-group {
+  background: var(--bg-trench) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+.maplibregl-ctrl-group button {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border-subtle) !important;
+}
+
+.maplibregl-ctrl-icon {
+  filter: invert(0.92);
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(5, 9, 20, 0.72) !important;
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #cbd5e1 !important;
 }
