@@ -14,9 +14,11 @@ export function NodesBoard({ initialNodes }: NodesBoardProps) {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  const fetchLiveNodes = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const fetchLiveNodes = useCallback(async (showSpinner = true) => {
+    if (showSpinner) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const res = await fetch("/api/nodes", { cache: "no-store" });
       if (!res.ok) {
@@ -27,6 +29,7 @@ export function NodesBoard({ initialNodes }: NodesBoardProps) {
         throw new Error("Respons status node tidak valid.");
       }
       setNodes(data.nodes);
+      setError(null);
       setLastUpdated(
         new Intl.DateTimeFormat("id-ID", {
           hour: "2-digit",
@@ -44,8 +47,38 @@ export function NodesBoard({ initialNodes }: NodesBoardProps) {
   }, []);
 
   useEffect(() => {
-    void fetchLiveNodes();
-  }, [fetchLiveNodes]);
+    let active = true;
+    fetch("/api/nodes", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<{ nodes?: RelayNode[] }>;
+      })
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data.nodes)) {
+          setNodes(data.nodes);
+          setLastUpdated(
+            new Intl.DateTimeFormat("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            }).format(new Date())
+          );
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setError(
+          "Gagal memperbarui data cuaca dan status relay node. Periksa koneksi lalu coba segarkan kembali."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeCount = nodes.filter((n) => n.isActive).length;
   const externalCount = nodes.filter((n) => Boolean(n.endpointUrl)).length;

@@ -22,6 +22,11 @@
   --stamp-crimson: #b91c1c;
   --stamp-indigo: #3730a3;
   --stamp-teal: #0f766e;
+
+  /* Self-hosted variable font stacks matching design.md */
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 }
 
 @theme inline {

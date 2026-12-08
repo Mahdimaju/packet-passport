@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 interface SessionUser {
   id: string;
@@ -16,7 +16,7 @@ interface NavbarProps {
   initialTotalNodes?: number;
 }
 
-export function Navbar({
+function NavbarInner({
   initialOnlineCount = 6,
   initialTotalNodes = 6,
 }: NavbarProps) {
@@ -278,5 +278,23 @@ export function Navbar({
         </nav>
       )}
     </header>
+  );
+}
+
+export function Navbar(props: NavbarProps) {
+  return (
+    <Suspense
+      fallback={
+        <header className="sticky top-0 z-40 h-14 bg-[var(--bg-trench)] border-b border-[var(--border-subtle)]">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 h-full flex items-center justify-between">
+            <span className="font-display font-bold tracking-tight text-base text-[var(--text-primary)]">
+              PACKET PASSPORT
+            </span>
+          </div>
+        </header>
+      }
+    >
+      <NavbarInner {...props} />
+    </Suspense>
   );
 }

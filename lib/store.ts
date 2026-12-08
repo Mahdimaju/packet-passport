@@ -109,10 +109,9 @@ export function listRoutePresets(): RoutePreset[] {
 
 export function listRelayNodes(): RelayNode[] {
   const { nodeHeartbeats } = getContainer();
-  const nowIso = new Date().toISOString();
   return SEED_RELAY_NODES.map((node) => ({
     ...node,
-    lastHeartbeatAt: nodeHeartbeats.get(node.code) ?? nowIso,
+    lastHeartbeatAt: nodeHeartbeats.get(node.code) ?? null,
   }));
 }
 

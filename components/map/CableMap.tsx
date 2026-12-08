@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type maplibregl from "maplibre-gl";
+import type * as maplibregl from "maplibre-gl";
 import {
   SEED_RELAY_NODES,
   getSeedNode,
@@ -104,8 +104,10 @@ export function CableMap({
   const [motionPaused, setMotionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  onToggleRef.current = onToggleCustomNode;
-  customModeRef.current = customMode;
+  useEffect(() => {
+    onToggleRef.current = onToggleCustomNode;
+    customModeRef.current = customMode;
+  }, [onToggleCustomNode, customMode]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -130,6 +132,7 @@ export function CableMap({
     let cancelled = false;
     let mapInstance: maplibregl.Map | null = null;
     const createdMarkers: maplibregl.Marker[] = [];
+    const markerMap = markersRef.current;
 
     async function initMap() {
       if (!containerRef.current) return;
@@ -284,7 +287,7 @@ export function CableMap({
           "bottom-right"
         );
 
-        mapInstance.on("error", (err) => {
+        mapInstance.on("error", (err: { error?: { message?: string } }) => {
           // Only fall back if WebGL context itself fails
           if (err?.error?.message?.toLowerCase().includes("webgl")) {
             setWebglFailed(true);
@@ -317,7 +320,7 @@ export function CableMap({
               .setLngLat([node.longitude, node.latitude])
               .addTo(mapInstance);
             createdMarkers.push(marker);
-            markersRef.current.set(node.code, btn);
+            markerMap.set(node.code, btn);
           }
 
           setMapReady(true);
@@ -332,7 +335,7 @@ export function CableMap({
     return () => {
       cancelled = true;
       for (const m of createdMarkers) m.remove();
-      markersRef.current.clear();
+      markerMap.clear();
       mapRef.current = null;
       if (mapInstance) mapInstance.remove();
     };

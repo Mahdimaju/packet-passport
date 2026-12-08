@@ -52,8 +52,31 @@ export function CollectionView() {
   }, []);
 
   useEffect(() => {
-    void loadCollection();
-  }, [loadCollection]);
+    let active = true;
+    fetch("/api/me/trips?limit=30&offset=0", { cache: "no-store" })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401) {
+          setUnauthorized(true);
+          setData(null);
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as CollectionPayload;
+        if (active) setData(json);
+      })
+      .catch(() => {
+        if (active) {
+          setError("Gagal memuat daftar koleksi paspor. Coba muat ulang.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
